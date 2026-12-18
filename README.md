@@ -221,3 +221,8 @@ asset thumbnails, and person avatars — printing which fields are populated.
   exposing it beyond your LAN.
 - The server binds to **127.0.0.1** by default. Set `HOST=0.0.0.0` (the Docker
   image already does) only when you intend to expose it.
+
+## License
+
+Released under the [MIT License](LICENSE). Immich is a separate project with its
+own license; this companion only talks to its public API.
