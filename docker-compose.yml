@@ -1,0 +1,19 @@
+services:
+  immich-recap:
+    build: .
+    image: immich-recap:latest
+    container_name: immich-recap
+    ports:
+      - "127.0.0.1:4827:4827"
+    environment:
+      IMMICH_URL: ${IMMICH_URL:-http://immich-server:2283}
+      IMMICH_API_KEY: ${IMMICH_API_KEY:-}
+      IMMICH_MOCK: ${IMMICH_MOCK:-0}
+      HOST: 0.0.0.0
+      DATA_DIR: /data
+    volumes:
+      - recap-data:/data
+    restart: unless-stopped
+
+volumes:
+  recap-data:
