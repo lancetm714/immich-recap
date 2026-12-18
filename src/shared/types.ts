@@ -61,6 +61,18 @@ export type SemanticBucket = {
   assetIds: string[];
 };
 
+export type Milestone = {
+  label: string;
+  value: string;
+  detail?: string;
+  assetId?: string;
+};
+
+export type HiddenSet = {
+  assetIds: string[];
+  personIds: string[];
+};
+
 export type Card =
   | {
       kind: 'cover';
@@ -87,6 +99,12 @@ export type Card =
       title: string;
       subtitle?: string;
       people: PersonStat[];
+    }
+  | {
+      kind: 'milestones';
+      title: string;
+      subtitle?: string;
+      items: Milestone[];
     }
   | {
       kind: 'places';
@@ -158,5 +176,7 @@ export type Recap = {
   /** Random photos from the year for the ambient background. */
   backdrop: string[];
   stats: RecapStats;
+  /** Photos and people the user hid from this year's recap. */
+  hidden: HiddenSet;
   cards: Card[];
 };

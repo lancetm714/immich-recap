@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import type { Recap, SemanticBucket, StoredAsset } from '../shared/types';
+import type { HiddenSet, Recap, SemanticBucket, StoredAsset } from '../shared/types';
 import { env } from './env';
 import { hashString } from './recap/random';
 
@@ -64,4 +64,14 @@ export function readRecap(year: number, seed: number): Promise<Recap | null> {
 
 export function writeRecap(recap: Recap): Promise<void> {
   return writeJson(recapPath(recap.year, recap.seed), recap);
+}
+
+export type HiddenFile = Record<string, HiddenSet>;
+
+export async function readHiddenFile(): Promise<HiddenFile> {
+  return (await readJson<HiddenFile>(path.join(dir, 'hidden.json'))) ?? {};
+}
+
+export async function writeHiddenFile(file: HiddenFile): Promise<void> {
+  await writeJson(path.join(dir, 'hidden.json'), file);
 }

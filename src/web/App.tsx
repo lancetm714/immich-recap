@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { Recap } from '../shared/types';
-import { ApiError, fetchRecap, fetchShare, fetchYears, type SharePayload } from './api';
+import type { HiddenSet, Recap } from '../shared/types';
+import { ApiError, fetchRecap, fetchShare, fetchYears, saveHidden, type SharePayload } from './api';
 import { Story } from './Story';
 import { UrlsContext, shareUrls, viewerUrls } from './urls';
 
@@ -48,6 +48,15 @@ export default function App() {
 
   const [share, setShare] = useState<SharePayload | null>(null);
   const [shareError, setShareError] = useState<{ status: number; message: string } | null>(null);
+  const [hiding, setHiding] = useState(false);
+
+  const hideItems = (next: HiddenSet) => {
+    setHiding(true);
+    saveHidden(year, seed, next)
+      .then((data) => setRecap(data))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
+      .finally(() => setHiding(false));
+  };
 
   useEffect(() => {
     if (shareToken) return;
@@ -166,11 +175,12 @@ export default function App() {
         recap={recap}
         years={years}
         year={year}
-        busy={loading}
+        busy={loading || hiding}
         onYear={(next) => {
           if (next !== year) setYear(next);
         }}
         onShuffle={() => setSeed((value) => value + 1)}
+        onHide={hideItems}
       />
     </UrlsContext.Provider>
   );

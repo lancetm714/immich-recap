@@ -20,6 +20,14 @@ import {
 } from './immich';
 import { mockPersonThumbnail, mockThumbnail } from './mock';
 import { createShare, findShare, listShares, revokeShare } from './shares';
+import {
+  applyHidden,
+  applyHiddenSemantics,
+  getHidden,
+  normalizeHidden,
+  sameHidden,
+  setHidden,
+} from './hidden';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const MIN_YEAR = 1900;
@@ -47,13 +55,15 @@ async function availableYears(): Promise<number[]> {
 
 async function getRecap(year: number, seed: number, refresh: boolean): Promise<Recap> {
   const source = await loadAssets(year, refresh);
+  const hidden = await getHidden(year);
 
   if (!refresh) {
     const cached = await readRecap(year, seed);
     if (
       cached &&
       cached.sourceFetchedAt === source.fetchedAt &&
-      cached.engineVersion === RECAP_ENGINE_VERSION
+      cached.engineVersion === RECAP_ENGINE_VERSION &&
+      sameHidden(cached.hidden ?? normalizeHidden(), hidden)
     ) {
       return cached;
     }
@@ -62,9 +72,10 @@ async function getRecap(year: number, seed: number, refresh: boolean): Promise<R
   const recap = buildRecap(
     year,
     seed,
-    source.assets,
+    applyHidden(source.assets, hidden),
     source.fetchedAt,
-    source.semantics ?? [],
+    applyHiddenSemantics(source.semantics ?? [], hidden),
+    hidden,
   );
   await writeRecap(recap);
   return recap;
@@ -149,12 +160,36 @@ export async function buildApp(): Promise<FastifyInstance> {
     const year = clampYear(Number(query.year ?? CURRENT_YEAR));
     const count = Math.min(40, Math.max(4, Math.trunc(Number(query.n ?? 16)) || 16));
     const { assets } = await loadAssets(year);
-    const ids = assets.map((asset) => asset.id);
+    const ids = applyHidden(assets, await getHidden(year)).map((asset) => asset.id);
     for (let i = ids.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
       [ids[i], ids[j]] = [ids[j], ids[i]];
     }
     return { ids: ids.slice(0, count) };
+  });
+
+  // ---------- Hide photos and people ----------
+
+  app.post('/api/hidden', async (request, reply) => {
+    const body = (request.body ?? {}) as {
+      year?: unknown;
+      seed?: unknown;
+      assetIds?: unknown;
+      personIds?: unknown;
+    };
+    const year = clampYear(Number(body.year ?? CURRENT_YEAR));
+    const seed = clampSeed(Number(body.seed ?? 0));
+    const ids = (value: unknown): string[] =>
+      Array.isArray(value)
+        ? value.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0 && entry.length <= 200).slice(0, 2000)
+        : [];
+
+    if (!Array.isArray(body.assetIds) && !Array.isArray(body.personIds)) {
+      return reply.code(400).send({ error: 'invalid', message: 'Send assetIds and/or personIds.' });
+    }
+
+    await setHidden(year, { assetIds: ids(body.assetIds), personIds: ids(body.personIds) });
+    return getRecap(year, seed, false);
   });
 
   // ---------- Share links ----------

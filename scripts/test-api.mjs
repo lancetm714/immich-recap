@@ -13,6 +13,7 @@ const CARD_KINDS = new Set([
   'cover',
   'numbers',
   'bars',
+  'milestones',
   'people',
   'places',
   'duo',
@@ -366,6 +367,58 @@ async function main() {
     assert(results.every((r) => r.res.status === 200), 'a concurrent request failed');
     const bodies = new Set(results.map((r) => r.text));
     assert(bodies.size === 1, 'concurrent responses differ');
+  });
+
+  await test('milestones card lists busiest day, first and last photo', async () => {
+    const { json } = await request(`/api/recap?year=${year}&seed=0`);
+    const card = json.cards.find((entry) => entry.kind === 'milestones');
+    if (!card) {
+      console.log('      skipped: no milestones card for this year');
+      return;
+    }
+    assert(
+      card.items.map((item) => item.label).join('|') === 'Busiest day|First photo|Last photo',
+      'unexpected milestone labels',
+    );
+  });
+
+  await test('hiding a person and a photo rebuilds the recap without them', async () => {
+    const before = await request(`/api/recap?year=${year}&seed=0`);
+    const original = before.json.hidden ?? { assetIds: [], personIds: [] };
+    const person = before.json.cards.find((entry) => entry.kind === 'people')?.people[0];
+    const photo = before.json.highlights[0];
+    assert(person && photo, 'need a person and a highlight to test hiding');
+
+    try {
+      const hide = await send('/api/hidden', {
+        body: {
+          year,
+          seed: 0,
+          assetIds: [...original.assetIds, photo],
+          personIds: [...original.personIds, person.id],
+        },
+      });
+      assert(hide.res.status === 200, `expected 200, got ${hide.res.status}`);
+      assert(hide.json.hidden.personIds.includes(person.id), 'person not recorded as hidden');
+      assert(!hide.json.highlights.includes(photo), 'hidden photo still in highlights');
+      const people = hide.json.cards.find((entry) => entry.kind === 'people');
+      assert(
+        !people || !people.people.some((entry) => entry.id === person.id),
+        'hidden person still on the people card',
+      );
+
+      const after = await request(`/api/recap?year=${year}&seed=0`);
+      assert(after.json.hidden.personIds.includes(person.id), 'hidden set was not persisted');
+    } finally {
+      await send('/api/hidden', {
+        body: {
+          year,
+          seed: 0,
+          assetIds: original.assetIds,
+          personIds: original.personIds,
+        },
+      });
+    }
   });
 
   console.log(`\n${passed} passed, ${failed} failed\n`);

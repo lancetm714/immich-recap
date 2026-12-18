@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Recap } from '../shared/types';
+import { toPng } from 'html-to-image';
+import type { HiddenSet, Recap } from '../shared/types';
 import { Backdrop, shuffled } from './Backdrop';
 import { fetchBackdrop } from './api';
 import { CardView } from './cards';
@@ -16,9 +17,10 @@ type Props = {
   share?: { expiresAt: string };
   onYear?: (year: number) => void;
   onShuffle?: () => void;
+  onHide?: (next: HiddenSet) => void;
 };
 
-export function Story({ recap, years, year, busy, share, onYear, onShuffle }: Props) {
+export function Story({ recap, years, year, busy, share, onYear, onShuffle, onHide }: Props) {
   const cards = recap.cards;
   const [index, setIndex] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
@@ -27,7 +29,59 @@ export function Story({ recap, years, year, busy, share, onYear, onShuffle }: Pr
   const [ambient, setAmbient] = useState(true);
   const [pool, setPool] = useState<string[]>(recap.backdrop);
   const [poolVersion, setPoolVersion] = useState(0);
+  const [saving, setSaving] = useState(false);
   const touchStart = useRef<number | null>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+
+  const hidden = recap.hidden ?? { assetIds: [], personIds: [] };
+  const hiddenCount = hidden.assetIds.length + hidden.personIds.length;
+  const actions =
+    onHide && !share
+      ? {
+          hidePerson: (id: string) =>
+            onHide({ ...hidden, personIds: [...hidden.personIds, id] }),
+          hideAsset: (id: string) =>
+            onHide({ ...hidden, assetIds: [...hidden.assetIds, id] }),
+        }
+      : undefined;
+
+  const saveImage = async () => {
+    const node = slotRef.current?.querySelector<HTMLElement>('.card');
+    if (!node) return;
+    setSaving(true);
+
+    const stage = document.createElement('div');
+    stage.style.cssText =
+      'position:absolute;left:0;top:0;z-index:-1;pointer-events:none;padding:40px;background:#0b0b12;';
+    stage.style.setProperty('--hue', String(hue));
+    const slot = document.createElement('div');
+    slot.className = 'card-slot';
+    slot.style.cssText = 'animation:none;max-height:none;width:780px;';
+    const copy = node.cloneNode(true) as HTMLElement;
+    copy.style.height = 'auto';
+    copy.style.maxHeight = 'none';
+    copy.style.overflow = 'visible';
+    slot.appendChild(copy);
+    stage.appendChild(slot);
+    document.body.appendChild(stage);
+
+    try {
+      const dataUrl = await toPng(stage, {
+        pixelRatio: 2,
+        cacheBust: true,
+        filter: (element) => !element.classList?.contains('hide-btn'),
+      });
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `immich-recap-${recap.year}-${index + 1}-${card.kind}.png`;
+      link.click();
+    } catch {
+      // leave the card as-is if the browser cannot rasterize it
+    } finally {
+      stage.remove();
+      setSaving(false);
+    }
+  };
 
   useEffect(() => {
     setIndex(0);
@@ -204,8 +258,12 @@ export function Story({ recap, years, year, busy, share, onYear, onShuffle }: Pr
           }}
         >
           <button className="zone left" type="button" aria-label="Previous card" onClick={() => go(-1)} />
-          <div className="card-slot" key={`${recap.year}-${recap.seed}-${index}`}>
-            <CardView card={card} onRestart={() => jump(0)} />
+          <div
+            className="card-slot"
+            ref={slotRef}
+            key={`${recap.year}-${recap.seed}-${index}`}
+          >
+            <CardView card={card} onRestart={() => jump(0)} actions={actions} />
           </div>
           <button className="zone right" type="button" aria-label="Next card" onClick={() => go(1)} />
         </main>
@@ -238,6 +296,25 @@ export function Story({ recap, years, year, busy, share, onYear, onShuffle }: Pr
           >
             Photos
           </button>
+          <button
+            type="button"
+            className="play"
+            onClick={saveImage}
+            disabled={saving}
+            title="Download this card as a PNG"
+          >
+            {saving ? 'Saving…' : 'Save image'}
+          </button>
+          {actions && hiddenCount > 0 && (
+            <button
+              type="button"
+              className="play"
+              onClick={() => onHide?.({ assetIds: [], personIds: [] })}
+              title="Bring back everything you hid and rebuild the recap"
+            >
+              Restore {hiddenCount} hidden
+            </button>
+          )}
           <span className="keys">← → · tap sides · swipe · tap photos</span>
         </footer>
 

@@ -60,6 +60,7 @@ asset index under `data/`, then every card is computed locally from that index.
 | Cover | Year + total photo count |
 | The year in numbers | Photos, favorites, active days, longest streak, people |
 | When you were shooting | Photos per month, busiest month highlighted |
+| Milestones | Busiest day, first photo, and last photo of the year |
 | Your people | Top faces by appearance count |
 | Where the year took you | World map, top places, countries, approximate distance |
 | Your duo | The two faces that co-appear most, with photos |
@@ -69,6 +70,19 @@ asset index under `data/`, then every card is computed locally from that index.
 
 Cards self-disable when there isn't enough data (no people card in a people-free
 year), so small libraries still produce a coherent story.
+
+### Hide and regenerate
+
+Not every moment belongs in your recap. Hover a person on **Your people** and
+press **Hide**, or press **Hide this photo** on **One for the wall**. The recap
+regenerates without them, and the choice is saved per year in `data/hidden.json`.
+**Restore** in the footer clears every hidden item.
+
+### Save a card as an image
+
+**Save image** downloads the current card as a 2× PNG, which is handy for posting
+to chat apps and social media. The export is rendered in the browser, so your
+photos never leave your machine.
 
 ## Why "companion add-on"
 
@@ -89,6 +103,7 @@ src/
     ingest.ts       per-year asset index + semantic enrichment, cached to disk
     semantics.ts    date-filtered smart-search categories + coherence scoring
     shares.ts       token store for immutable, expiring share snapshots
+    hidden.ts       per-year hidden photos/people, applied before the recap is built
     mock.ts         synthetic library + generated gradient thumbnails
     recap/
       engine.ts     card registry / story assembly
@@ -115,6 +130,7 @@ src/
 | `GET /api/share/:token/thumb/:id` | token-scoped asset thumbnail |
 | `GET /api/share/:token/person/:id/thumb` | token-scoped person avatar |
 | `DELETE /api/share/:token` | revoke a link |
+| `POST /api/hidden` | replace the hidden photos/people for a year and return the rebuilt recap |
 | `GET /api/shares` | list active links |
 | `POST /api/album` | save `highlights` as a "Recap YYYY" album |
 | `GET /api/thumb/:assetId` | thumbnail proxy |
@@ -171,7 +187,7 @@ You can leave them off; the dialog will explain the 403.
 ## Testing
 
 ```bash
-npm run test:api          # 15 integration tests against a running server
+npm run test:api          # 17 integration tests against a running server
 BASE_URL=http://host:4827 npm run test:api
 ```
 

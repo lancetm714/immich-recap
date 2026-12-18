@@ -1,5 +1,7 @@
 import type {
   Card,
+  HiddenSet,
+  Milestone,
   MonthBar,
   PersonStat,
   PlaceEntry,
@@ -14,7 +16,7 @@ import { hashString, mulberry32, pick, shuffle } from './random';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Bump when card logic changes so cached recaps are rebuilt. */
-export const RECAP_ENGINE_VERSION = 7;
+export const RECAP_ENGINE_VERSION = 8;
 
 function formatNumber(value: number): string {
   return value.toLocaleString('en-US');
@@ -381,6 +383,66 @@ function pickSemanticCards(buckets: SemanticBucket[], rng: () => number): Card[]
   return cards;
 }
 
+function formatDay(dayKeyValue: string): string {
+  const [, month, day] = dayKeyValue.split('-');
+  return `${MONTHS[Number(month) - 1]} ${Number(day)}`;
+}
+
+function formatClock(takenAt: string): string {
+  const match = /T(\d{2}):(\d{2})/.exec(takenAt);
+  if (!match) return '';
+  const hour = Number(match[1]);
+  const hour12 = ((hour + 11) % 12) + 1;
+  return `${hour12}:${match[2]} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+function pickMilestones(assets: StoredAsset[]): Milestone[] {
+  const ordered = assets
+    .filter((asset) => dayKey(asset.takenAt))
+    .sort((a, b) => a.takenAt.localeCompare(b.takenAt));
+  if (ordered.length === 0) return [];
+
+  const perDay = new Map<string, number>();
+  for (const asset of ordered) {
+    const key = dayKey(asset.takenAt) as string;
+    perDay.set(key, (perDay.get(key) ?? 0) + 1);
+  }
+
+  let busiestDay = ordered[0].takenAt.slice(0, 10);
+  let busiestCount = 0;
+  for (const [key, count] of perDay) {
+    if (count > busiestCount || (count === busiestCount && key < busiestDay)) {
+      busiestDay = key;
+      busiestCount = count;
+    }
+  }
+
+  const first = ordered[0];
+  const last = ordered[ordered.length - 1];
+  const busiestShot = ordered.find((asset) => dayKey(asset.takenAt) === busiestDay);
+
+  return [
+    {
+      label: 'Busiest day',
+      value: formatDay(busiestDay),
+      detail: `${formatNumber(busiestCount)} ${busiestCount === 1 ? 'photo' : 'photos'}`,
+      assetId: busiestShot?.id,
+    },
+    {
+      label: 'First photo',
+      value: formatDay(dayKey(first.takenAt) as string),
+      detail: formatClock(first.takenAt),
+      assetId: first.id,
+    },
+    {
+      label: 'Last photo',
+      value: formatDay(dayKey(last.takenAt) as string),
+      detail: formatClock(last.takenAt),
+      assetId: last.id,
+    },
+  ];
+}
+
 function pickHighlights(assets: StoredAsset[], rng: () => number): string[] {
   const byMonth = new Map<string, StoredAsset[]>();
   for (const asset of assets) {
@@ -410,6 +472,7 @@ export function buildRecap(
   assets: StoredAsset[],
   sourceFetchedAt: string,
   semantics: SemanticBucket[] = [],
+  hidden: HiddenSet = { assetIds: [], personIds: [] },
 ): Recap {
   const rng = mulberry32(hashString(`${year}:${seed}`));
   const favorites = assets.filter((asset) => asset.favorite);
@@ -484,6 +547,16 @@ export function buildRecap(
       data: monthCounts satisfies MonthBar[],
       highlight: monthCounts.findIndex((month) => month.value === peak.value),
     });
+
+    const items = pickMilestones(assets);
+    if (items.length > 0) {
+      cards.push({
+        kind: 'milestones',
+        title: 'Milestones',
+        subtitle: 'The days that stood out.',
+        items,
+      });
+    }
   }
 
   if (places && places.places >= 2) {
@@ -562,6 +635,7 @@ export function buildRecap(
     highlights,
     backdrop: shuffle(rng, assets.map((asset) => asset.id)).slice(0, 16),
     stats,
+    hidden,
     cards,
   };
 }

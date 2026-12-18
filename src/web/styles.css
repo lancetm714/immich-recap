@@ -1553,6 +1553,104 @@ button.bar-col {
   }
 }
 
+/* Milestones */
+
+.milestones {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.milestone {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.milestone-thumb {
+  flex: 0 0 auto;
+  width: clamp(72px, 12vw, 96px);
+  aspect-ratio: 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0;
+  border: 0;
+}
+
+.milestone-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.milestone-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.milestone-label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--hue) 85% 78%);
+}
+
+.milestone-value {
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.milestone-detail {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Hide controls */
+
+.hide-btn {
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease, background 0.15s ease;
+}
+
+.person:hover .hide-btn,
+.person:focus-within .hide-btn,
+.hide-btn:focus-visible {
+  opacity: 1;
+}
+
+.hide-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.hide-btn.inline {
+  opacity: 1;
+  margin-top: 12px;
+}
+
+@media (hover: none) {
+  .hide-btn {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

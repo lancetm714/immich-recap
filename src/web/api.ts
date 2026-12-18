@@ -91,6 +91,14 @@ export function createShare(year: number, seed: number, days: number): Promise<C
   return postJson<CreatedShare>('/api/share', { year, seed, days });
 }
 
+export function saveHidden(
+  year: number,
+  seed: number,
+  hidden: { assetIds: string[]; personIds: string[] },
+): Promise<Recap> {
+  return postJson<Recap>('/api/hidden', { year, seed, ...hidden });
+}
+
 export type SavedAlbum = {
   id: string;
   name: string;

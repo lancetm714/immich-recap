@@ -139,7 +139,13 @@ function Bars({ card }: { card: Extract<Card, { kind: 'bars' }> }) {
   );
 }
 
-function People({ card }: { card: Extract<Card, { kind: 'people' }> }) {
+function People({
+  card,
+  actions,
+}: {
+  card: Extract<Card, { kind: 'people' }>;
+  actions?: CardActions;
+}) {
   const { person: personUrl } = useUrls();
   return (
     <div className="card">
@@ -156,9 +162,61 @@ function People({ card }: { card: Extract<Card, { kind: 'people' }> }) {
             <div className="person-count">
               {entry.count} {entry.count === 1 ? 'photo' : 'photos'}
             </div>
+            {actions && (
+              <button
+                type="button"
+                className="hide-btn"
+                onClick={() => actions.hidePerson(entry.id)}
+                aria-label={`Hide ${entry.name} from this recap`}
+                title="Hide from this recap"
+              >
+                Hide
+              </button>
+            )}
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+function Milestones({ card }: { card: Extract<Card, { kind: 'milestones' }> }) {
+  const { asset } = useUrls();
+  const openViewer = useViewer();
+  const ids = card.items.flatMap((item) => (item.assetId ? [item.assetId] : []));
+
+  return (
+    <div className="card">
+      <p className="eyebrow">The calendar</p>
+      <h2 className="title">{card.title}</h2>
+      {card.subtitle && <p className="lede small">{card.subtitle}</p>}
+      <ul className="milestones">
+        {card.items.map((item) => {
+          const src = asset(item.assetId);
+          const index = item.assetId ? ids.indexOf(item.assetId) : -1;
+          return (
+            <li className="milestone" key={item.label}>
+              {src && index >= 0 ? (
+                <button
+                  type="button"
+                  className="tap milestone-thumb"
+                  onClick={() => openViewer(ids, index)}
+                  aria-label={`Open ${item.label.toLowerCase()} photo`}
+                >
+                  <img src={src} alt="" loading="lazy" />
+                </button>
+              ) : (
+                <div className="milestone-thumb" />
+              )}
+              <div className="milestone-text">
+                <span className="milestone-label">{item.label}</span>
+                <strong className="milestone-value">{item.value}</strong>
+                {item.detail && <span className="milestone-detail">{item.detail}</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -308,7 +366,13 @@ function Duo({ card }: { card: Extract<Card, { kind: 'duo' }> }) {
   );
 }
 
-function Shot({ card }: { card: Extract<Card, { kind: 'image' }> }) {
+function Shot({
+  card,
+  actions,
+}: {
+  card: Extract<Card, { kind: 'image' }>;
+  actions?: CardActions;
+}) {
   const { asset } = useUrls();
   const openViewer = useViewer();
   const src = asset(card.assetId);
@@ -332,6 +396,15 @@ function Shot({ card }: { card: Extract<Card, { kind: 'image' }> }) {
           <span className="eyebrow">{card.caption ?? 'One for the wall'}</span>
           <h2 className="title tight">{card.title}</h2>
           {card.subtitle && <p className="lede small">{card.subtitle}</p>}
+          {actions && card.assetId && (
+            <button
+              type="button"
+              className="hide-btn inline"
+              onClick={() => actions.hideAsset(card.assetId as string)}
+            >
+              Hide this photo
+            </button>
+          )}
         </figcaption>
       </figure>
     </div>
@@ -390,7 +463,20 @@ function Semantic({ card }: { card: Extract<Card, { kind: 'semantic' }> }) {
   );
 }
 
-export function CardView({ card, onRestart }: { card: Card; onRestart: () => void }) {
+export type CardActions = {
+  hidePerson: (id: string) => void;
+  hideAsset: (id: string) => void;
+};
+
+export function CardView({
+  card,
+  onRestart,
+  actions,
+}: {
+  card: Card;
+  onRestart: () => void;
+  actions?: CardActions;
+}) {
   switch (card.kind) {
     case 'cover':
       return <Cover card={card} />;
@@ -398,8 +484,10 @@ export function CardView({ card, onRestart }: { card: Card; onRestart: () => voi
       return <Numbers card={card} />;
     case 'bars':
       return <Bars card={card} />;
+    case 'milestones':
+      return <Milestones card={card} />;
     case 'people':
-      return <People card={card} />;
+      return <People card={card} actions={actions} />;
     case 'places':
       return <Places card={card} />;
     case 'duo':
@@ -407,7 +495,7 @@ export function CardView({ card, onRestart }: { card: Card; onRestart: () => voi
     case 'semantic':
       return <Semantic card={card} />;
     case 'image':
-      return <Shot card={card} />;
+      return <Shot card={card} actions={actions} />;
     case 'closing':
       return <Closing card={card} onRestart={onRestart} />;
     default:
