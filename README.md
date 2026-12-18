@@ -4,22 +4,37 @@ A local-first **Year Recap** companion for [Immich](https://immich.app) — the
 "Wrapped"-style story your photo library deserves, rendered from your own
 server and never uploaded anywhere.
 
-> **Status:** milestone 4. Cover, numbers, rhythm, places, people, duo, AI
-> semantic picks, a favorite shot, and a closing card. Plus expiring share links
-> and one-click "save highlights to an Immich album". Runs fully in **mock mode**
-> with no Immich server so you can kick the tires immediately.
-
 ![status](https://img.shields.io/badge/mode-local--first-7c5cff)
+
+Cover, numbers, rhythm, places, people, duo, AI semantic picks, a favorite shot,
+and a closing card. Plus expiring share links and one-click "save highlights to
+an Immich album".
+
+<p align="center">
+  <img src="docs/screenshots/01-cover.png" width="240" alt="Cover card" />
+  <img src="docs/screenshots/02-numbers.png" width="240" alt="The year in numbers" />
+  <img src="docs/screenshots/03-rhythm.png" width="240" alt="Photos per month" />
+  <img src="docs/screenshots/04-map.png" width="240" alt="World map of places" />
+  <img src="docs/screenshots/05-people.png" width="240" alt="Your people" />
+  <img src="docs/screenshots/06-duo.png" width="240" alt="Your duo" />
+  <img src="docs/screenshots/07-ai-city.png" width="240" alt="AI picks: city life" />
+  <img src="docs/screenshots/10-one-for-the-wall.png" width="240" alt="One for the wall" />
+</p>
 
 ## Quick start (no Immich needed)
 
 ```bash
 npm install
-npm run dev
+npm run demo
 ```
 
-Open <http://localhost:5173>. The repo ships with `IMMICH_MOCK=1` in `.env`, so
-you get a deterministic synthetic library for the current year.
+Open <http://127.0.0.1:4827>. `npm run demo` builds the app and starts it in
+**mock mode**: a deterministic synthetic library with made-up people and places.
+It uses its own `data-demo/` cache, so it never touches a real library. The same
+mode is used automatically whenever `IMMICH_URL` / `IMMICH_API_KEY` are not set.
+
+For development with hot reload, use `npm run dev` (Vite on
+<http://localhost:5173>, API on `:4827`).
 
 ## Connect a real Immich server
 
@@ -156,7 +171,7 @@ You can leave them off; the dialog will explain the 403.
 ## Testing
 
 ```bash
-npm run test:api          # 14 integration tests against a running server
+npm run test:api          # 15 integration tests against a running server
 BASE_URL=http://host:4827 npm run test:api
 ```
 
